@@ -191,12 +191,12 @@ async function saveRequest(){
     rememberToken(r.ticket_id,r.access_token);
     addMessage('¡Listo! Tu solicitud llegó a DescoTech. La cita queda pendiente de confirmación. Guarda tu folio y código privado para consultar desde cualquier dispositivo.');
     addMessage('', 'bot', '<strong>Folio</strong><span class="chatFolio">'+escapeHtml(r.ticket_id)+'</span><strong>Código privado</strong><span class="chatCode">'+escapeHtml(r.access_token)+'</span><time>'+now()+'</time>');
-    showChoices([{label:'Copiar folio y código',action:async()=>{try{await navigator.clipboard.writeText(r.ticket_id+'\\n'+r.access_token);addMessage('Datos copiados. Guárdalos en un lugar seguro.')}catch{addMessage('Puedes seleccionar y copiar el folio y el código del mensaje anterior.')}showChoices([{label:'Consultar mi pedido',action:()=>showRequest(r.ticket_id,r.access_token)},{label:'Menú principal',action:()=>mainMenu(false)}])}},{label:'Consultar mi pedido',action:()=>showRequest(r.ticket_id,r.access_token)},{label:'Menú principal',action:()=>mainMenu(false)}]);
+    showChoices([{label:'Copiar folio y código',action:async()=>{try{await navigator.clipboard.writeText(r.ticket_id+'\n'+r.access_token);addMessage('Datos copiados. Guárdalos en un lugar seguro.')}catch{addMessage('Puedes seleccionar y copiar el folio y el código del mensaje anterior.')}showChoices([{label:'Consultar mi pedido',action:()=>showRequest(r.ticket_id,r.access_token)},{label:'Menú principal',action:()=>mainMenu(false)}])}},{label:'Consultar mi pedido',action:()=>showRequest(r.ticket_id,r.access_token)},{label:'Menú principal',action:()=>mainMenu(false)}]);
   }catch(e){addMessage('No pude confirmar el registro. Revisa tu conexión. Antes de reenviar, comprueba si recibiste un folio; si no, puedes intentarlo otra vez.');showChoices([{label:'Reintentar registro',action:saveRequest},{label:'Menú principal',action:()=>mainMenu(false)}]);}finally{saving=false}
 }
 function checkRequest(){
   if(saving)return;
-  askInput('¿Cuál es el folio de tu solicitud?','DT-261130-ABC123',value=>{const id=value.trim().toUpperCase();const token=readTokens()[id];if(token)showRequest(id,token);else askInput('Ahora escribe tu código privado. Lo recibiste junto con el folio.','Código privado',code=>showRequest(id,code.trim()),{validate:code=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code),error:'Revisa que el código esté completo.'})},{validate:v=>/^DT-\\d{6}-[A-F0-9]{6}$/i.test(v),error:'Escribe el folio completo, incluyendo los guiones.'});
+  askInput('¿Cuál es el folio de tu solicitud?','DT-261130-ABC123',value=>{const id=value.trim().toUpperCase();const token=readTokens()[id];if(token)showRequest(id,token);else askInput('Ahora escribe tu código privado. Lo recibiste junto con el folio.','Código privado',code=>showRequest(id,code.trim()),{validate:code=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code),error:'Revisa que el código esté completo.'})},{validate:v=>/^DT-\d{6}-[A-F0-9]{6}$/i.test(v),error:'Escribe el folio completo, incluyendo los guiones.'});
 }
 async function showRequest(id,token){
   try{
@@ -204,7 +204,7 @@ async function showRequest(id,token){
     if(!r){addMessage('No encontré ese pedido con los datos que escribiste. Revisa el folio y el código privado.');showChoices([{label:'Intentar otra vez',action:checkRequest},{label:'Menú principal',action:()=>mainMenu(false)}]);return}
     rememberToken(id,token);
     const labels={new:'Recibido · pendiente de revisión',reviewing:'En revisión',waiting:'Necesitamos más información',approved:'Aprobado',closed:'Finalizado'};
-    addMessage('Pedido '+r.ticket_id+'\\nEstado: '+(labels[r.status]||r.status)+'\\nServicio: '+r.service+'\\nEstimado: '+r.estimate+'\\nCita solicitada: '+formatDate(r.appointment_date)+' · '+r.appointment_time+(r.admin_reply?'\\n\\nMensaje del equipo: '+r.admin_reply:'')+(r.contact_approved&&r.contact_channel?'\\nContacto: '+r.contact_channel:''));
+    addMessage('Pedido '+r.ticket_id+'\nEstado: '+(labels[r.status]||r.status)+'\nServicio: '+r.service+'\nEstimado: '+r.estimate+'\nCita solicitada: '+formatDate(r.appointment_date)+' · '+r.appointment_time+(r.admin_reply?'\n\nMensaje del equipo: '+r.admin_reply:'')+(r.contact_approved&&r.contact_channel?'\nContacto: '+r.contact_channel:''));
     showChoices([{label:'Actualizar estado',action:()=>showRequest(id,token)},{label:'Consultar otro pedido',action:checkRequest},{label:'Menú principal',action:()=>mainMenu(false)}]);
   }catch(e){addMessage('No pude consultar el pedido en este momento. Intenta nuevamente.');showChoices([{label:'Reintentar',action:()=>showRequest(id,token)},{label:'Menú principal',action:()=>mainMenu(false)}]);}
 }
