@@ -14,7 +14,7 @@ document.addEventListener('click', e => { if (!e.target.closest('.nav')) setMenu
 $('year').textContent = new Date().getFullYear();
 const device = $('device'), service = $('service'), mode = $('mode'), details = $('details');
 // Catálogo de mantenimiento de consolas compartido con Nova.
-window.DescoConsoleModels = Object.freeze([{"id":"ps4-fat","label":"PS4 FAT","price":600},{"id":"ps4-slim","label":"PS4 Slim","price":550},{"id":"ps4-pro","label":"PS4 Pro","price":750},{"id":"xbox-one-s","label":"Xbox One S","price":550},{"id":"xbox-one-x","label":"Xbox One X","price":650},{"id":"xbox-series-s","label":"Xbox Series S","price":600},{"id":"xbox-series-x","label":"Xbox Series X","price":750}]);
+window.DescoConsoleModels = Object.freeze([{"id":"ps4-fat","label":"PS4 FAT","price":650},{"id":"ps4-slim","label":"PS4 Slim","price":600},{"id":"ps4-pro","label":"PS4 Pro","price":800},{"id":"xbox-one-s","label":"Xbox One S","price":600},{"id":"xbox-one-x","label":"Xbox One X","price":700},{"id":"xbox-series-s","label":"Xbox Series S","price":650},{"id":"xbox-series-x","label":"Xbox Series X","price":800}]);
 const consoleModelPrices = Object.fromEntries(window.DescoConsoleModels.map(({id,price})=>[id,price]));
 const prices = {
   maintenance:{pc:500,laptop:600,console:null,build:500,...consoleModelPrices}, windows:{pc:500,laptop:500,console:null,build:500}, office:{pc:350,laptop:350,console:null,build:350}, autocad:{pc:650,laptop:650,console:null,build:650},
@@ -27,7 +27,7 @@ const prices = {
 const physical = new Set(['maintenance','upgrade','clone','boot','build','fresh','ready']);
 const licenseRequired = new Set(['office','autocad']);
 const quotePrice = () => prices[service.value]?.[device.value] ?? null;
-const money = value => value == null ? 'Requiere revisión' : `Aprox. desde $${value.toLocaleString('es-MX')} MXN`;
+const money = value => value == null ? 'Requiere revisión' : `${service.value==='maintenance' && device.value in consoleModelPrices ? '' : 'Aprox. desde '}$${value.toLocaleString('es-MX')} MXN`;
 function message() {
   return ['Hola, quiero solicitar una cotización en DescoTech.', '',
     'Equipo: ' + device.selectedOptions[0].textContent,
@@ -88,3 +88,5 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     el.classList.add('revealReady','revealPending'); observer.observe(el);
   });
 }
+
+$('sendQuoteNova').addEventListener('click',()=>window.DescoNova?.startFromQuote({device:device.selectedOptions[0].textContent,service:service.selectedOptions[0].textContent,price:quotePrice(),details:details.value.trim()}));

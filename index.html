@@ -7,7 +7,7 @@
   <meta name="description" content="Soporte técnico en Guadalajara para PC, laptop, gaming y streaming. Diagnóstico claro, precios aproximados y autorización antes de trabajar.">
   <title>DescoTech | PC · Gaming · IT</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23087bc3'/%3E%3Cpath d='M0 52h64v12H0z' fill='%2342bd86'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial' font-size='24' font-weight='700' fill='white'%3EDT%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=2.8">
+  <link rel="stylesheet" href="styles.css?v=3.0">
 </head>
 <body>
   <a class="skipLink" href="#main">Saltar al contenido</a>
@@ -23,7 +23,7 @@
         <a href="#galeria">Galería</a>
         <a href="#cotizador">Cotizador</a>
         <a href="#faq">FAQ</a>
-        <button class="navAccount" id="accountButton" type="button" data-open-account>Mi cuenta</button>
+        <button class="navAccount" type="button" data-status-chat>Consultar pedido</button>
         <button class="navChat" type="button" data-open-chat>Chat</button>
         <a class="navCta" href="#contacto">Cuéntame tu caso</a>
       </nav>
@@ -136,10 +136,10 @@
           <h3>Mantenimiento de consolas</h3>
           <p>Desarmado, limpieza interna y externa, ventilador y disipador, cambio de pasta térmica, revisión de materiales térmicos y pruebas de funcionamiento.</p>
           <strong>PlayStation 4</strong>
-          <div>PS4 FAT: $600 MXN<br>PS4 Slim: $550 MXN<br>PS4 Pro: $750 MXN</div>
+          <div>PS4 FAT: $650 MXN<br>PS4 Slim: $600 MXN<br>PS4 Pro: $800 MXN</div>
           <strong>Xbox One y Series</strong>
-          <div>Xbox One S: $550 MXN<br>Xbox One X: $650 MXN<br>Xbox Series S: $600 MXN<br>Xbox Series X: $750 MXN</div>
-          <p style="flex:0;margin-top:12px;font-size:14px">Precios de lanzamiento para mantenimiento general. Refacciones, almohadillas o masilla térmica nuevas y reparaciones se cotizan por separado previa autorización. Otros modelos, previa consulta. No realizamos soldaduras ni reparaciones de placa.</p>
+          <div>Xbox One S: $600 MXN<br>Xbox One X: $700 MXN<br>Xbox Series S: $650 MXN<br>Xbox Series X: $800 MXN</div>
+          <p style="flex:0;margin-top:12px;font-size:14px">Tarifas fijas de mantenimiento general. Conservamos los materiales térmicos originales cuando están en buen estado. Si necesitas almohadillas o masilla nuevas, puedes aportar material compatible o solicitar una cotización de material e instalación. Las refacciones y reparaciones se cotizan por separado previa autorización. Otros modelos, previa consulta. No realizamos soldaduras ni reparaciones de placa.</p>
         </article>
       </div>
     </section>
@@ -296,6 +296,7 @@
 
           <div class="formActions">
             <button type="submit" class="btn primary" id="copyQuote">Preparar mi solicitud</button>
+            <button type="button" class="btn ghost" id="sendQuoteNova">Registrar con Nova</button>
             <a class="btn ghost" id="whatsappBtn" href="#" hidden>Enviar por WhatsApp</a>
           </div>
           <div class="quoteResult" id="quoteResult" hidden><label for="quoteText">Tu solicitud, lista para enviar</label><textarea id="quoteText" rows="10" readonly></textarea><p class="formNote">Puedes copiarla y enviarla por tu app de mensajería. Generarla no la envía automáticamente.</p></div>
@@ -378,18 +379,18 @@
   <section class="chatPanel" id="chatPanel" aria-label="Nova, asistente virtual de DescoTech" aria-hidden="true" hidden>
     <header class="chatHeader">
       <div class="chatAvatar" aria-hidden="true"><img src="img/nova-assistant-logo.png" width="512" height="512" alt=""></div>
-      <div><strong>Nova · Asistente DescoTech</strong><span><i></i> Respuestas automáticas</span></div>
+      <div><strong>Nova · Asistente DescoTech</strong><span><i></i> Asistente de servicio · disponible</span></div>
       <button class="chatClose" id="chatClose" type="button" aria-label="Cerrar chat">×</button>
     </header>
-    <div class="chatNotice">Asistente virtual · Tus datos permanecen en este dispositivo durante esta demostración.</div>
+    <div class="chatNotice">Te ayudo a cotizar y solicitar una cita. Tus datos se usan para atender tu pedido; guarda tu folio y código privado.</div>
     <div class="chatMessages" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
     <div class="chatChoices" id="chatChoices"></div>
     <form class="chatComposer" id="chatComposer" hidden>
       <label class="srOnly" for="chatInput">Escribe tu respuesta</label>
-      <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="Escribe aquí…">
-      <button type="submit" aria-label="Enviar respuesta">➜</button>
+      <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="Escribe tu respuesta…">
+      <button type="submit" aria-label="Enviar respuesta">Enviar</button>
     </form>
-    <button class="chatRestart" id="chatRestart" type="button">Reiniciar conversación</button>
+    <button class="chatRestart" id="chatRestart" type="button">Volver al menú</button>
   </section>
 
   <dialog class="accountDialog" id="accountDialog">
@@ -437,8 +438,8 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=2.9" defer></script>
-  <script src="account.js?v=2.8" defer></script>
-  <script src="chat.js?v=2.9" defer></script>
+  <script src="app.js?v=3.0" defer></script>
+  <script src="backend.js?v=3.0" defer></script>
+  <script src="chat.js?v=3.0" defer></script>
 </body>
 </html>

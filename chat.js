@@ -1,7 +1,7 @@
 'use strict';
 
 const CHAT_STORAGE='descotech_requests_v1';
-const CONTACT_STORAGE='descotech_secure_contact_v1';
+const TOKEN_STORAGE='descotech_ticket_tokens_v1';
 const chatPanel=document.getElementById('chatPanel');
 const chatLauncher=document.getElementById('chatLauncher');
 const chatMessages=document.getElementById('chatMessages');
@@ -12,6 +12,8 @@ let inputHandler=null;
 let inputValidator=null;
 let inputError='Revisa el dato e inténtalo otra vez.';
 let draft={};
+let pendingQuote=null;
+let saving=false;
 
 const equipmentOptions=[
   {label:'Laptop',value:'Laptop'},
@@ -86,30 +88,33 @@ function makeFolio(){
 }
 function dateISO(offset=0){const date=new Date();date.setDate(date.getDate()+offset);return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function formatDate(iso){return new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short'}).format(new Date(`${iso}T12:00:00`))}
-function estimate(){return draft.serviceValue?`Aprox. desde $${draft.serviceValue.toLocaleString('es-MX')} MXN`:'Sujeta a revisión'}
+function estimate(){return draft.serviceValue?`${window.DescoConsoleModels.some(m=>m.label===draft.device)&&draft.service==='Mantenimiento de consola'?'':'Aprox. desde '}$${draft.serviceValue.toLocaleString('es-MX')} MXN`:'Sujeta a revisión'}
 function phoneDigits(value){return value.replace(/\D/g,'')}
 function accountChoice(){
   const session=window.DescoAccount?.getSession();
   return session?{label:'Mis tickets',action:()=>window.DescoAccount.open('login')}:{label:'Vincular o crear cuenta',action:()=>window.DescoAccount?.open('register')};
 }
 function mainMenu(greeting=true){
-  if(greeting)addMessage('Hola, soy Nova. Cuéntame qué está haciendo tu equipo y te ayudaré a preparar una cotización inicial y solicitar un horario.');
+  if(greeting)addMessage('¡Hola! Soy Nova, el asistente de DescoTech. 😊 ¿Tu equipo necesita mantenimiento o tienes algún problema? Te ayudo a saber el precio, solicitar una cita o revisar tu pedido.');
   showChoices([
-    {label:'Quiero revisar mi equipo',action:startQuote},
-    {label:'Consultar mi folio',action:checkRequest},
+    {label:'Solicitar mantenimiento o reparación',action:startQuote},
+    {label:'Consultar mi pedido',action:checkRequest},
     {label:'Ver precios',action:showPrices},
-    accountChoice()
+    {label:'¿Qué incluye el mantenimiento?',action:showScope}
   ]);
 }
-function startQuote(){
+function startQuote(prefill=null){
+  if(saving)return;
+  pendingQuote=prefill&&typeof prefill==='object'?prefill:null;
   draft={};
-  askInput('Perfecto. Para registrar la solicitud, ¿cómo te llamas?','Tu nombre',value=>{
+  askInput('¡Claro! Empecemos por lo más sencillo: ¿cómo te llamas?','Tu nombre',value=>{
     draft.name=value.trim().slice(0,60);askPhone();
   },{validate:value=>value.trim().length>=2,error:'Escribe al menos dos letras de tu nombre.'});
 }
 function askPhone(){
   askInput(`Gracias, ${draft.name}. ¿A qué número podemos contactarte para confirmar la cita? Solo se usará para atender esta solicitud.`,'10 dígitos',value=>{
-    draft.phone=phoneDigits(value);askEquipment();
+    draft.phone=phoneDigits(value);
+    if(pendingQuote){const p=pendingQuote;pendingQuote=null;draft.device=p.device;draft.service=p.service;draft.serviceValue=p.price;draft.isProblem=false; if(window.DescoConsoleModels.some(m=>m.label===p.device)&&p.service==='Mantenimiento / limpieza')draft.service='Mantenimiento de consola';if(p.details.length>=10){draft.details=p.details.slice(0,700);askDate()}else askSummary();}else askEquipment();
   },{type:'tel',inputMode:'tel',validate:value=>phoneDigits(value).length>=10&&phoneDigits(value).length<=15,error:'Escribe un número válido de 10 a 15 dígitos.'});
 }
 function askEquipment(){
@@ -146,12 +151,12 @@ function askDuration(){
 }
 function setDuration(duration){draft.issueDuration=duration;askSummary()}
 function askSummary(){
-  const prompt=draft.isProblem?'Cuéntame qué ocurre, cuándo sucede y si aparece algún mensaje de error.':'Dame un resumen de lo que quieres hacer, tu presupuesto o el uso que tendrá el equipo.';
+  const prompt=draft.isProblem?'Cuéntame qué ocurre, cuándo sucede y si aparece algún mensaje de error.':'Cuéntame un poquito más sobre lo que necesitas. Así podremos preparar tu servicio.';
   askInput(prompt,'Escribe un resumen breve…',value=>{draft.details=value.trim().slice(0,700);askDate()},
     {validate:value=>value.trim().length>=10,error:'Agrega un poco más de información, al menos 10 caracteres.'});
 }
 function askDate(){
-  addMessage('¿Qué día te viene mejor? El horario quedará solicitado y te confirmaremos la disponibilidad después de revisar el caso.');
+  addMessage('¡Perfecto! ¿Qué día te viene mejor? Te confirmaremos el horario cuando revisemos tu solicitud.');
   showChoices([
     {label:`Hoy · ${formatDate(dateISO(0))}`,action:()=>setDate(dateISO(0))},
     {label:`Mañana · ${formatDate(dateISO(1))}`,action:()=>setDate(dateISO(1))},
@@ -176,42 +181,39 @@ function showSummary(){
   addMessage(`Así quedaría tu solicitud:\n\nNombre: ${draft.name}\nTeléfono: ${draft.phone}\nEquipo: ${draft.device}\nServicio: ${draft.service}${duration}\nResumen: ${draft.details}\nDía: ${formatDate(draft.appointmentDate)}\nHorario: ${draft.appointmentTime}\nCotización inicial: ${estimate()}\n\nNada se compra o reemplaza sin tu autorización. El precio y la cita se confirman después de revisar el caso.`);
   showChoices([{label:'Confirmar solicitud',action:saveRequest},{label:'Volver a empezar',action:startQuote}]);
 }
-function saveRequest(){
-  const session=window.DescoAccount?.getSession();
-  const request={
-    id:makeFolio(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
-    name:draft.name,phone:draft.phone,device:draft.device,service:draft.service,serviceValue:draft.serviceValue,details:draft.details,
-    issueDuration:draft.issueDuration||'No aplica',appointmentDate:draft.appointmentDate,appointmentTime:draft.appointmentTime,
-    estimate:estimate(),status:'new',criticality:'normal',economicPriority:draft.serviceValue>=1000?'high':draft.serviceValue>=600?'medium':'low',assignee:'unassigned',
-    contactApproved:false,adminReply:'',source:'chat-demo',accountId:session?.accountId||'',accountEmail:session?.email||''
-  };
-  const requests=readRequests();requests.unshift(request);writeRequests(requests);window.DescoAccount?.renderTickets();
-  const accountText=session?'También quedó guardado en “Mis tickets”.':'Crea una cuenta para conservar tus tickets en este dispositivo.';
-  addMessage('', 'bot', `Solicitud y horario registrados.<span class="chatFolio">${escapeHtml(request.id)}</span><br><strong>${escapeHtml(formatDate(request.appointmentDate))} · ${escapeHtml(request.appointmentTime)}</strong><br>Guarda tu folio. ${escapeHtml(accountText)} La cita y la cotización todavía deben ser confirmadas.<time>${now()}</time>`);
-  const choices=[{label:'Consultar este folio',action:()=>showRequest(request.id)}];
-  choices.push(session?{label:'Mis tickets',action:()=>window.DescoAccount.open('login')}:{label:'Crear cuenta',action:()=>window.DescoAccount?.open('register')});
-  choices.push({label:'Menú principal',action:()=>mainMenu(false)});showChoices(choices);
+function readTokens(){try{return JSON.parse(localStorage.getItem(TOKEN_STORAGE))||{}}catch{return {}}}
+function rememberToken(id,token){try{const tokens=readTokens();tokens[id]=token;localStorage.setItem(TOKEN_STORAGE,JSON.stringify(tokens))}catch{}}
+async function saveRequest(){
+  if(saving)return;saving=true;showChoices([]);addMessage('Estoy registrando tu solicitud…');
+  try{
+    const rows=await window.DescoBackend.rpc('create_public_request',{p_customer_name:draft.name,p_customer_phone:draft.phone,p_device:draft.device,p_service:draft.service,p_service_value:draft.serviceValue||0,p_details:draft.details,p_issue_duration:draft.issueDuration||'No aplica',p_appointment_date:draft.appointmentDate,p_appointment_time:draft.appointmentTime});
+    const r=rows[0];if(!r?.ticket_id||!r?.access_token)throw Error('Respuesta incompleta');
+    rememberToken(r.ticket_id,r.access_token);
+    addMessage('¡Listo! Tu solicitud llegó a DescoTech. La cita queda pendiente de confirmación. Guarda tu folio y código privado para consultar desde cualquier dispositivo.');
+    addMessage('', 'bot', '<strong>Folio</strong><span class="chatFolio">'+escapeHtml(r.ticket_id)+'</span><strong>Código privado</strong><span class="chatCode">'+escapeHtml(r.access_token)+'</span><time>'+now()+'</time>');
+    showChoices([{label:'Copiar folio y código',action:async()=>{try{await navigator.clipboard.writeText(r.ticket_id+'\\n'+r.access_token);addMessage('Datos copiados. Guárdalos en un lugar seguro.')}catch{addMessage('Puedes seleccionar y copiar el folio y el código del mensaje anterior.')}showChoices([{label:'Consultar mi pedido',action:()=>showRequest(r.ticket_id,r.access_token)},{label:'Menú principal',action:()=>mainMenu(false)}])}},{label:'Consultar mi pedido',action:()=>showRequest(r.ticket_id,r.access_token)},{label:'Menú principal',action:()=>mainMenu(false)}]);
+  }catch(e){addMessage('No pude confirmar el registro. Revisa tu conexión. Antes de reenviar, comprueba si recibiste un folio; si no, puedes intentarlo otra vez.');showChoices([{label:'Reintentar registro',action:saveRequest},{label:'Menú principal',action:()=>mainMenu(false)}]);}finally{saving=false}
 }
-function checkRequest(){askInput('Escribe el folio que recibiste.','DT-12345',value=>showRequest(value.trim().toUpperCase()))}
-function showRequest(id){
-  const request=readRequests().find(item=>item.id===id);
-  if(!request){addMessage('No encontré ese folio en este dispositivo. Revisa que esté escrito completo.');showChoices([{label:'Intentar de nuevo',action:checkRequest},{label:'Menú principal',action:()=>mainMenu(false)}]);return}
-  const labels={new:'Nueva · pendiente de revisión',reviewing:'En revisión',waiting:'Falta información',approved:'Aprobada',closed:'Cerrada'};
-  let html=`<strong>${escapeHtml(request.id)}</strong><br>Estado: ${escapeHtml(labels[request.status]||request.status)}<br>Servicio: ${escapeHtml(request.service)}`;
-  if(request.appointmentDate)html+=`<br>Cita solicitada: ${escapeHtml(formatDate(request.appointmentDate))} · ${escapeHtml(request.appointmentTime)}`;
-  if(request.adminReply)html+=`<br><br>Respuesta: ${escapeHtml(request.adminReply)}`;
-  if(request.contactApproved){
-    let contact='Contacto autorizado. El canal seguro aún no está configurado.';try{contact=JSON.parse(localStorage.getItem(CONTACT_STORAGE))?.value||contact}catch{}
-    html+=`<span class="chatContact">${escapeHtml(contact)}</span>`;
-  }else html+='<br><br>El contacto de DescoTech permanece protegido hasta que se apruebe la solicitud.';
-  addMessage('', 'bot', `${html}<time>${now()}</time>`);
-  showChoices([{label:'Actualizar estado',action:()=>showRequest(id)},{label:'Menú principal',action:()=>mainMenu(false)}]);
+function checkRequest(){
+  if(saving)return;
+  askInput('¿Cuál es el folio de tu solicitud?','DT-261130-ABC123',value=>{const id=value.trim().toUpperCase();const token=readTokens()[id];if(token)showRequest(id,token);else askInput('Ahora escribe tu código privado. Lo recibiste junto con el folio.','Código privado',code=>showRequest(id,code.trim()),{validate:code=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code),error:'Revisa que el código esté completo.'})},{validate:v=>/^DT-\\d{6}-[A-F0-9]{6}$/i.test(v),error:'Escribe el folio completo, incluyendo los guiones.'});
 }
+async function showRequest(id,token){
+  try{
+    const rows=await window.DescoBackend.rpc('get_public_request',{p_ticket_id:id,p_access_token:token});const r=rows[0];
+    if(!r){addMessage('No encontré ese pedido con los datos que escribiste. Revisa el folio y el código privado.');showChoices([{label:'Intentar otra vez',action:checkRequest},{label:'Menú principal',action:()=>mainMenu(false)}]);return}
+    rememberToken(id,token);
+    const labels={new:'Recibido · pendiente de revisión',reviewing:'En revisión',waiting:'Necesitamos más información',approved:'Aprobado',closed:'Finalizado'};
+    addMessage('Pedido '+r.ticket_id+'\\nEstado: '+(labels[r.status]||r.status)+'\\nServicio: '+r.service+'\\nEstimado: '+r.estimate+'\\nCita solicitada: '+formatDate(r.appointment_date)+' · '+r.appointment_time+(r.admin_reply?'\\n\\nMensaje del equipo: '+r.admin_reply:'')+(r.contact_approved&&r.contact_channel?'\\nContacto: '+r.contact_channel:''));
+    showChoices([{label:'Actualizar estado',action:()=>showRequest(id,token)},{label:'Consultar otro pedido',action:checkRequest},{label:'Menú principal',action:()=>mainMenu(false)}]);
+  }catch(e){addMessage('No pude consultar el pedido en este momento. Intenta nuevamente.');showChoices([{label:'Reintentar',action:()=>showRequest(id,token)},{label:'Menú principal',action:()=>mainMenu(false)}]);}
+}
+function showScope(){addMessage('Incluye limpieza interna y externa, ventilador, disipador, pasta térmica, revisión de materiales térmicos y pruebas. Conservamos los thermal pads originales si están en buen estado. Si se necesitan nuevos, puedes proporcionar los compatibles o cotizarlos con nosotros.');showChoices([{label:'Ver precios',action:showPrices},{label:'Solicitar servicio',action:startQuote},{label:'Menú principal',action:()=>mainMenu(false)}])}
 function showPrices(){
-  addMessage('Precios de lanzamiento:\n• Mantenimiento PC: aprox. desde $500\n• Mantenimiento laptop: aprox. desde $600\n• PS4 FAT: $600\n• PS4 Slim: $550\n• PS4 Pro: $750\n• Xbox One S: $550\n• Xbox One X: $650\n• Xbox Series S: $600\n• Xbox Series X: $750\n• Otras consolas: previa cotización\n• Windows: aprox. desde $500\n• Upgrades: aprox. desde $500\n• Diagnóstico: aprox. desde $500\n• Optimización gaming: aprox. desde $500\n• PC a la medida: aprox. desde $700\n• Asesoría técnica: aprox. desde $500\n\nSon puntos de partida. Antes de trabajar te confirmamos el alcance, el precio y cualquier pieza necesaria. En consolas no realizamos soldaduras ni reparación de placas.');
+  addMessage('Tarifas de mantenimiento:\n• Mantenimiento PC: aprox. desde $500\n• Mantenimiento laptop: aprox. desde $600\n• PS4 FAT: $650\n• PS4 Slim: $600\n• PS4 Pro: $800\n• Xbox One S: $600\n• Xbox One X: $700\n• Xbox Series S: $650\n• Xbox Series X: $800\n• Otras consolas: previa cotización\n• Windows: aprox. desde $500\n• Upgrades: aprox. desde $500\n• Diagnóstico: aprox. desde $500\n• Optimización gaming: aprox. desde $500\n• PC a la medida: aprox. desde $700\n• Asesoría técnica: aprox. desde $500\n\nLas tarifas de PS4 y Xbox son fijas para mantenimiento general; materiales térmicos adicionales y refacciones se cotizan antes de trabajar. En consolas no realizamos soldaduras ni reparación de placas.');
   showChoices([{label:'Quiero revisar mi equipo',action:startQuote},{label:'Menú principal',action:()=>mainMenu(false)}]);
 }
-function resetChat(){draft={};finishInput();chatMessages.replaceChildren();chatChoices.replaceChildren();mainMenu()}
+function resetChat(){if(saving)return;pendingQuote=null;draft={};finishInput();chatMessages.replaceChildren();chatChoices.replaceChildren();mainMenu()}
 function openChat(){
   chatPanel.hidden=false;chatPanel.setAttribute('aria-hidden','false');chatLauncher.setAttribute('aria-expanded','true');document.body.classList.add('chatOpen');
   chatPanel.classList.remove('isOpening');requestAnimationFrame(()=>chatPanel.classList.add('isOpening'));if(!chatMessages.children.length)mainMenu();
@@ -222,10 +224,13 @@ function closeChat(){chatPanel.hidden=true;chatPanel.setAttribute('aria-hidden',
 chatComposer.addEventListener('submit',event=>{
   event.preventDefault();const value=chatInput.value.trim();if(!value||!inputHandler)return;
   if(inputValidator&&!inputValidator(value)){addMessage(inputError);chatInput.focus();return}
-  const handler=inputHandler;addMessage(value,'user');finishInput();handler(value);
+  const handler=inputHandler;addMessage(chatInput.placeholder==='Código privado'?'•••••••• (código privado)':value,'user');finishInput();handler(value);
 });
 chatLauncher.addEventListener('click',()=>chatPanel.hidden?openChat():closeChat());
 document.querySelectorAll('[data-open-chat]').forEach(button=>button.addEventListener('click',openChat));
 document.getElementById('chatClose').addEventListener('click',closeChat);
 document.getElementById('chatRestart').addEventListener('click',resetChat);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!chatPanel.hidden)closeChat()});
+
+window.DescoNova={startFromQuote:prefill=>{if(saving)return;openChat();finishInput();startQuote(prefill)}};
+document.querySelectorAll('[data-status-chat]').forEach(btn=>btn.addEventListener('click',()=>{if(saving)return;openChat();finishInput();checkRequest()}));
