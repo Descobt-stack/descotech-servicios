@@ -42,8 +42,8 @@ const serviceCatalog={
     {label:'Asesoría de programación',value:'Asesoría de programación',problem:false,price:500}
   ],
   Consola:[
-    {label:'Limpieza y pasta térmica',value:'Mantenimiento de consola',problem:false,price:500},
-    {label:'Se calienta o hace mucho ruido',value:'Temperatura / ventilación',problem:true,price:500},
+    {label:'Mantenimiento completo (limpieza y pasta térmica)',value:'Mantenimiento de consola',problem:false,price:null},
+    {label:'Se calienta o hace mucho ruido',value:'Temperatura / ventilación',problem:true,price:null},
     {label:'Revisión de ajustes básicos',value:'Ajustes básicos de consola',problem:false,price:500}
   ],
   'Nuevo equipo':[
@@ -117,8 +117,21 @@ function askEquipment(){
   showChoices(equipmentOptions.map(option=>({label:option.label,action:()=>chooseEquipment(option)})));
 }
 function chooseEquipment(option){
+  if(option.value==='Consola'){
+    addMessage('¿Qué modelo de consola tienes?');
+    showChoices([
+      ...window.DescoConsoleModels.map(model=>({label:model.label,action:()=>chooseConsole(model)})),
+      {label:'Otra consola (cotización previa)',action:()=>chooseConsole({label:'Otra consola',price:null})}
+    ]);
+    return;
+  }
   draft.device=option.value;addMessage(option.value==='Nuevo equipo'?'¿Qué te gustaría hacer con tu nuevo equipo?':'¿Cuál opción se parece más a lo que está pasando?');
   showChoices(serviceCatalog[option.value].map(service=>({label:service.label,action:()=>chooseService(service)})));
+}
+function chooseConsole(model){
+  draft.device=model.label;
+  addMessage('¿Qué servicio necesitas para tu consola?');
+  showChoices(serviceCatalog.Consola.map(service=>({label:service.label,action:()=>chooseService({...service,price:service.value==='Ajustes básicos de consola'?(model.price===null?null:service.price):model.price})})));
 }
 function chooseService(option){draft.service=option.value;draft.serviceValue=option.price;draft.isProblem=option.problem;if(option.problem)askDuration();else askSummary()}
 function askDuration(){
@@ -195,7 +208,7 @@ function showRequest(id){
   showChoices([{label:'Actualizar estado',action:()=>showRequest(id)},{label:'Menú principal',action:()=>mainMenu(false)}]);
 }
 function showPrices(){
-  addMessage('Precios de lanzamiento:\n• Mantenimiento PC: aprox. desde $500\n• Mantenimiento laptop: aprox. desde $600\n• Mantenimiento de consola: aprox. desde $500\n• Windows: aprox. desde $500\n• Upgrades: aprox. desde $500\n• Diagnóstico: aprox. desde $500\n• Optimización gaming: aprox. desde $500\n• PC a la medida: aprox. desde $700\n• Asesoría técnica: aprox. desde $500\n\nSon puntos de partida. Antes de trabajar te confirmamos el alcance, el precio y cualquier pieza necesaria. En consolas no realizamos soldaduras ni reparación de placas.');
+  addMessage('Precios de lanzamiento:\n• Mantenimiento PC: aprox. desde $500\n• Mantenimiento laptop: aprox. desde $600\n• PS4 FAT: $600\n• PS4 Slim: $550\n• PS4 Pro: $750\n• Xbox One S: $550\n• Xbox One X: $650\n• Xbox Series S: $600\n• Xbox Series X: $750\n• Otras consolas: previa cotización\n• Windows: aprox. desde $500\n• Upgrades: aprox. desde $500\n• Diagnóstico: aprox. desde $500\n• Optimización gaming: aprox. desde $500\n• PC a la medida: aprox. desde $700\n• Asesoría técnica: aprox. desde $500\n\nSon puntos de partida. Antes de trabajar te confirmamos el alcance, el precio y cualquier pieza necesaria. En consolas no realizamos soldaduras ni reparación de placas.');
   showChoices([{label:'Quiero revisar mi equipo',action:startQuote},{label:'Menú principal',action:()=>mainMenu(false)}]);
 }
 function resetChat(){draft={};finishInput();chatMessages.replaceChildren();chatChoices.replaceChildren();mainMenu()}

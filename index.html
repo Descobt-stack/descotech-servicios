@@ -133,9 +133,13 @@
         </article>
         <article class="serviceCard">
           <span class="serviceIcon">12</span>
-          <h3>Mantenimiento de consola</h3>
-          <p>Limpieza interna, cambio de pasta térmica y ajustes básicos. No realizamos soldaduras ni reparaciones de placa.</p>
-          <strong>Aprox. desde $500 MXN</strong>
+          <h3>Mantenimiento de consolas</h3>
+          <p>Desarmado, limpieza interna y externa, ventilador y disipador, cambio de pasta térmica, revisión de materiales térmicos y pruebas de funcionamiento.</p>
+          <strong>PlayStation 4</strong>
+          <div>PS4 FAT: $600 MXN<br>PS4 Slim: $550 MXN<br>PS4 Pro: $750 MXN</div>
+          <strong>Xbox One y Series</strong>
+          <div>Xbox One S: $550 MXN<br>Xbox One X: $650 MXN<br>Xbox Series S: $600 MXN<br>Xbox Series X: $750 MXN</div>
+          <p style="flex:0;margin-top:12px;font-size:14px">Precios de lanzamiento para mantenimiento general. Refacciones, almohadillas o masilla térmica nuevas y reparaciones se cotizan por separado previa autorización. Otros modelos, previa consulta. No realizamos soldaduras ni reparaciones de placa.</p>
         </article>
       </div>
     </section>
@@ -246,7 +250,16 @@
             <select id="device">
               <option value="pc">PC de escritorio</option>
               <option value="laptop">Laptop</option>
-              <option value="console">Consola de videojuegos</option>
+              <optgroup label="Consolas de videojuegos">
+                <option value="ps4-fat">PS4 FAT</option>
+                <option value="ps4-slim">PS4 Slim</option>
+                <option value="ps4-pro">PS4 Pro</option>
+                <option value="xbox-one-s">Xbox One S</option>
+                <option value="xbox-one-x">Xbox One X</option>
+                <option value="xbox-series-s">Xbox Series S</option>
+                <option value="xbox-series-x">Xbox Series X</option>
+                <option value="console">Otra consola (cotización previa)</option>
+              </optgroup>
               <option value="build">Ensamblaje de nuevo equipo</option>
             </select>
           </label>
@@ -306,7 +319,7 @@
         </details>
         <details>
           <summary>¿Qué mantenimiento haces en consolas?</summary>
-          <p>Limpieza interna, cambio de pasta térmica y ajustes básicos. No hacemos soldaduras, microsoldadura ni reparación de placas; si detectamos algo fuera de ese alcance, te lo explicamos antes de continuar.</p>
+          <p>Desarmado, limpieza interna y externa, ventilador y disipador, cambio de pasta térmica, revisión de materiales térmicos y pruebas de funcionamiento. Consulta el precio de tu PS4 o Xbox One S/X o Series S/X en el catálogo. Los materiales térmicos adicionales y refacciones se cotizan por separado con tu autorización. No hacemos soldaduras, microsoldadura ni reparación de placas.</p>
         </details>
         <details>
           <summary>¿Las licencias vienen incluidas?</summary>
@@ -424,8 +437,8 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=2.8" defer></script>
+  <script src="app.js?v=2.9" defer></script>
   <script src="account.js?v=2.8" defer></script>
-  <script src="chat.js?v=2.8" defer></script>
+  <script src="chat.js?v=2.9" defer></script>
 </body>
 </html>
