@@ -1,7 +1,6 @@
 'use strict';
 
-const CHAT_STORAGE='descotech_requests_v1';
-const TOKEN_STORAGE='descotech_ticket_tokens_v1';
+const ticketTokens=Object.create(null);
 const chatPanel=document.getElementById('chatPanel');
 const chatLauncher=document.getElementById('chatLauncher');
 const chatMessages=document.getElementById('chatMessages');
@@ -58,8 +57,6 @@ const serviceCatalog={
   ]
 };
 
-function readRequests(){try{return JSON.parse(localStorage.getItem(CHAT_STORAGE))||[]}catch{return []}}
-function writeRequests(requests){localStorage.setItem(CHAT_STORAGE,JSON.stringify(requests))}
 function now(){return new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}
 function escapeHtml(value){return String(value).replace(/[&<>'"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]))}
 function addMessage(text,type='bot',html=''){
@@ -81,19 +78,10 @@ function askInput(question,placeholder,handler,options={}){
   setTimeout(()=>chatInput.focus(),50);
 }
 function finishInput(){chatComposer.hidden=true;chatInput.type='text';chatInput.inputMode='';chatInput.min='';inputHandler=null;inputValidator=null}
-function makeFolio(){
-  const existing=new Set(readRequests().map(request=>request.id));let id;
-  do{id=`DT-${Math.floor(10000+Math.random()*90000)}`}while(existing.has(id));
-  return id;
-}
 function dateISO(offset=0){const date=new Date();date.setDate(date.getDate()+offset);return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function formatDate(iso){return new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short'}).format(new Date(`${iso}T12:00:00`))}
 function estimate(){return draft.serviceValue?`${window.DescoConsoleModels.some(m=>m.label===draft.device)&&draft.service==='Mantenimiento de consola'?'':'Aprox. desde '}$${draft.serviceValue.toLocaleString('es-MX')} MXN`:'Sujeta a revisión'}
 function phoneDigits(value){return value.replace(/\D/g,'')}
-function accountChoice(){
-  const session=window.DescoAccount?.getSession();
-  return session?{label:'Mis tickets',action:()=>window.DescoAccount.open('login')}:{label:'Vincular o crear cuenta',action:()=>window.DescoAccount?.open('register')};
-}
 function mainMenu(greeting=true){
   if(greeting)addMessage('¡Hola! Soy Nova, el asistente de DescoTech. 😊 ¿Tu equipo necesita mantenimiento o tienes algún problema? Te ayudo a saber el precio, solicitar una cita o revisar tu pedido.');
   showChoices([
@@ -181,8 +169,8 @@ function showSummary(){
   addMessage(`Así quedaría tu solicitud:\n\nNombre: ${draft.name}\nTeléfono: ${draft.phone}\nEquipo: ${draft.device}\nServicio: ${draft.service}${duration}\nResumen: ${draft.details}\nDía: ${formatDate(draft.appointmentDate)}\nHorario: ${draft.appointmentTime}\nCotización inicial: ${estimate()}\n\nNada se compra o reemplaza sin tu autorización. El precio y la cita se confirman después de revisar el caso.`);
   showChoices([{label:'Confirmar solicitud',action:saveRequest},{label:'Volver a empezar',action:startQuote}]);
 }
-function readTokens(){try{return JSON.parse(localStorage.getItem(TOKEN_STORAGE))||{}}catch{return {}}}
-function rememberToken(id,token){try{const tokens=readTokens();tokens[id]=token;localStorage.setItem(TOKEN_STORAGE,JSON.stringify(tokens))}catch{}}
+function readTokens(){return ticketTokens}
+function rememberToken(id,token){ticketTokens[id]=token}
 async function saveRequest(){
   if(saving)return;saving=true;showChoices([]);addMessage('Estoy registrando tu solicitud…');
   try{
@@ -196,7 +184,7 @@ async function saveRequest(){
 }
 function checkRequest(){
   if(saving)return;
-  askInput('¿Cuál es el folio de tu solicitud?','DT-261130-ABC123',value=>{const id=value.trim().toUpperCase();const token=readTokens()[id];if(token)showRequest(id,token);else askInput('Ahora escribe tu código privado. Lo recibiste junto con el folio.','Código privado',code=>showRequest(id,code.trim()),{validate:code=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code),error:'Revisa que el código esté completo.'})},{validate:v=>/^DT-\d{6}-[A-F0-9]{6}$/i.test(v),error:'Escribe el folio completo, incluyendo los guiones.'});
+  askInput('¿Cuál es el folio de tu solicitud?','DT-261130-ABC123',value=>{const id=value.trim().toUpperCase();const token=readTokens()[id];if(token)showRequest(id,token);else askInput('Ahora escribe tu código privado. Lo recibiste junto con el folio.','Código privado',code=>showRequest(id,code.trim()),{type:'password',validate:code=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code),error:'Revisa que el código esté completo.'})},{validate:v=>/^DT-\d{6}-[A-F0-9]{6}$/i.test(v),error:'Escribe el folio completo, incluyendo los guiones.'});
 }
 async function showRequest(id,token){
   try{
@@ -213,13 +201,13 @@ function showPrices(){
   addMessage('Tarifas de mantenimiento:\n• Mantenimiento PC: aprox. desde $500\n• Mantenimiento laptop: aprox. desde $600\n• PS4 FAT: $650\n• PS4 Slim: $600\n• PS4 Pro: $800\n• Xbox One S: $600\n• Xbox One X: $700\n• Xbox Series S: $650\n• Xbox Series X: $800\n• Otras consolas: previa cotización\n• Windows: aprox. desde $500\n• Upgrades: aprox. desde $500\n• Diagnóstico: aprox. desde $500\n• Optimización gaming: aprox. desde $500\n• PC a la medida: aprox. desde $700\n• Asesoría técnica: aprox. desde $500\n\nLas tarifas de PS4 y Xbox son fijas para mantenimiento general; materiales térmicos adicionales y refacciones se cotizan antes de trabajar. En consolas no realizamos soldaduras ni reparación de placas.');
   showChoices([{label:'Quiero revisar mi equipo',action:startQuote},{label:'Menú principal',action:()=>mainMenu(false)}]);
 }
-function resetChat(){if(saving)return;pendingQuote=null;draft={};finishInput();chatMessages.replaceChildren();chatChoices.replaceChildren();mainMenu()}
+function resetChat(){if(saving)return;Object.keys(ticketTokens).forEach(k=>delete ticketTokens[k]);pendingQuote=null;draft={};finishInput();chatMessages.replaceChildren();chatChoices.replaceChildren();mainMenu()}
 function openChat(){
   chatPanel.hidden=false;chatPanel.setAttribute('aria-hidden','false');chatLauncher.setAttribute('aria-expanded','true');document.body.classList.add('chatOpen');
   chatPanel.classList.remove('isOpening');requestAnimationFrame(()=>chatPanel.classList.add('isOpening'));if(!chatMessages.children.length)mainMenu();
   setTimeout(()=>document.getElementById('chatClose').focus(),50);
 }
-function closeChat(){chatPanel.hidden=true;chatPanel.setAttribute('aria-hidden','true');chatLauncher.setAttribute('aria-expanded','false');document.body.classList.remove('chatOpen');chatLauncher.focus()}
+function closeChat(){if(!saving){draft={};pendingQuote=null;Object.keys(ticketTokens).forEach(k=>delete ticketTokens[k]);finishInput();chatMessages.replaceChildren();chatChoices.replaceChildren();}chatPanel.hidden=true;chatPanel.setAttribute('aria-hidden','true');chatLauncher.setAttribute('aria-expanded','false');document.body.classList.remove('chatOpen');chatLauncher.focus()}
 
 chatComposer.addEventListener('submit',event=>{
   event.preventDefault();const value=chatInput.value.trim();if(!value||!inputHandler)return;

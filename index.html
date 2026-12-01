@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="es">
 <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://icnhczlvikgvczvmhcnc.supabase.co; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests"><meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Soporte técnico en Guadalajara para PC, laptop, gaming y streaming. Diagnóstico claro, precios aproximados y autorización antes de trabajar.">
   <title>DescoTech | PC · Gaming · IT</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23087bc3'/%3E%3Cpath d='M0 52h64v12H0z' fill='%2342bd86'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial' font-size='24' font-weight='700' fill='white'%3EDT%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=3.0">
+  <link rel="stylesheet" href="styles.css?v=3.1">
 </head>
 <body>
   <a class="skipLink" href="#main">Saltar al contenido</a>
@@ -139,7 +140,7 @@
           <div>PS4 FAT: $650 MXN<br>PS4 Slim: $600 MXN<br>PS4 Pro: $800 MXN</div>
           <strong>Xbox One y Series</strong>
           <div>Xbox One S: $600 MXN<br>Xbox One X: $700 MXN<br>Xbox Series S: $650 MXN<br>Xbox Series X: $800 MXN</div>
-          <p style="flex:0;margin-top:12px;font-size:14px">Tarifas fijas de mantenimiento general. Conservamos los materiales térmicos originales cuando están en buen estado. Si necesitas almohadillas o masilla nuevas, puedes aportar material compatible o solicitar una cotización de material e instalación. Las refacciones y reparaciones se cotizan por separado previa autorización. Otros modelos, previa consulta. No realizamos soldaduras ni reparaciones de placa.</p>
+          <p class="consoleTerms">Tarifas fijas de mantenimiento general. Conservamos los materiales térmicos originales cuando están en buen estado. Si necesitas almohadillas o masilla nuevas, puedes aportar material compatible o solicitar una cotización de material e instalación. Las refacciones y reparaciones se cotizan por separado previa autorización. Otros modelos, previa consulta. No realizamos soldaduras ni reparaciones de placa.</p>
         </article>
       </div>
     </section>
@@ -366,7 +367,7 @@
         <strong>DescoTech</strong>
         <span>PC · Gaming · IT</span>
       </div>
-      <div>Servicio técnico independiente · <span id="year">2026</span> · v2.8 · <a href="https://descobt-stack.github.io/portfolio-josue/" target="_blank" rel="noopener noreferrer">Portafolio ↗</a></div>
+      <div>Servicio técnico independiente · <span id="year">2026</span> · v3.1 · <a href="https://descobt-stack.github.io/portfolio-josue/" target="_blank" rel="noopener noreferrer">Portafolio ↗</a></div>
     </div>
   </footer>
 
@@ -382,7 +383,7 @@
       <div><strong>Nova · Asistente DescoTech</strong><span><i></i> Asistente de servicio · disponible</span></div>
       <button class="chatClose" id="chatClose" type="button" aria-label="Cerrar chat">×</button>
     </header>
-    <div class="chatNotice">Te ayudo a cotizar y solicitar una cita. Tus datos se usan para atender tu pedido; guarda tu folio y código privado.</div>
+    <div class="chatNotice">Te ayudo a cotizar y solicitar una cita. Tus datos se usan para atender tu pedido. No compartas contraseñas, datos bancarios ni información innecesaria. Guarda tu folio y código privado en un lugar seguro.</div>
     <div class="chatMessages" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
     <div class="chatChoices" id="chatChoices"></div>
     <form class="chatComposer" id="chatComposer" hidden>
@@ -393,53 +394,9 @@
     <button class="chatRestart" id="chatRestart" type="button">Volver al menú</button>
   </section>
 
-  <dialog class="accountDialog" id="accountDialog">
-    <div class="accountShell">
-      <header class="accountHeader">
-        <div><span class="accountLogo">DT</span><div><strong>Cuenta DescoTech</strong><small>Tickets y seguimiento</small></div></div>
-        <button id="accountClose" type="button" aria-label="Cerrar cuenta">×</button>
-      </header>
-      <div class="accountDemo">Demostración local · Usa una contraseña exclusiva de prueba.</div>
-      <p class="accountStatus" id="accountStatus" aria-live="polite"></p>
-
-      <section id="accountGuest">
-        <div class="accountTabs" role="tablist" aria-label="Acceso a cuenta">
-          <button class="active" type="button" role="tab" data-auth-view="login">Ingresar</button>
-          <button type="button" role="tab" data-auth-view="register">Crear cuenta</button>
-          <button type="button" role="tab" data-auth-view="recover">Olvidé mi contraseña</button>
-        </div>
-        <form class="accountForm" id="loginForm" data-auth-panel="login">
-          <label>Correo electrónico<input id="loginEmail" type="email" autocomplete="email" required></label>
-          <label>Contraseña<input id="loginPassword" type="password" autocomplete="current-password" minlength="6" required></label>
-          <button class="btn primary" type="submit">Ingresar a mis tickets</button>
-        </form>
-        <form class="accountForm" id="registerForm" data-auth-panel="register" hidden>
-          <label>Nombre<input id="registerName" type="text" autocomplete="name" minlength="2" required></label>
-          <label>Correo electrónico<input id="registerEmail" type="email" autocomplete="email" required></label>
-          <label>Contraseña de prueba<input id="registerPassword" type="password" autocomplete="new-password" minlength="6" required></label>
-          <small>Mínimo 6 caracteres. No uses la misma contraseña de tu correo o redes.</small>
-          <button class="btn primary" type="submit">Crear mi cuenta</button>
-        </form>
-        <form class="accountForm" id="recoverForm" data-auth-panel="recover" hidden>
-          <p>En la versión final se enviará un enlace seguro a tu correo. En esta demostración comprobaremos que la cuenta existe.</p>
-          <label>Correo de la cuenta<input id="recoverEmail" type="email" autocomplete="email" required></label>
-          <button class="btn primary" type="submit">Solicitar recuperación</button>
-        </form>
-      </section>
-
-      <section class="memberPanel" id="accountMember" hidden>
-        <div class="memberWelcome"><div><span>MI CUENTA</span><h2 id="memberName">Hola</h2><p id="memberEmail"></p></div><button id="logoutButton" type="button">Cerrar sesión</button></div>
-        <div class="memberActions"><button class="btn primary" type="button" data-open-chat>Crear nuevo ticket</button></div>
-        <div class="ticketHeading"><div><h3>Mis tickets</h3><p>Solicitudes asociadas a esta cuenta.</p></div><span id="memberTicketCount">0</span></div>
-        <div class="memberTickets" id="memberTickets"></div>
-        <details class="linkTicket"><summary>Vincular un ticket anterior</summary><form id="linkTicketForm"><label>Folio<input id="linkTicketId" type="text" placeholder="DT-12345" required></label><label>Teléfono usado<input id="linkTicketPhone" type="tel" inputmode="tel" required></label><button type="submit">Vincular ticket</button></form></details>
-      </section>
-    </div>
-  </dialog>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js?v=3.0" defer></script>
   <script src="backend.js?v=3.0" defer></script>
-  <script src="chat.js?v=3.0.1" defer></script>
+  <script src="chat.js?v=3.1" defer></script>
 </body>
 </html>
