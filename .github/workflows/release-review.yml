@@ -1,0 +1,16 @@
+name: Review release 3.2
+on:
+  push:
+    branches: ['release/v3.2-review']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: for f in app.js shared.js chat.js admin.js backend.js; do node --check "$f" || exit 1; done
+      - run: node tests/release.test.cjs

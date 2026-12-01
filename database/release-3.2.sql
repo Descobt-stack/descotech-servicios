@@ -83,7 +83,8 @@ insert into public.service_catalog(device,service,price,fixed,active) values
 create table public.agenda_blocks(day date primary key,reason text not null default 'No disponible' check(char_length(reason)<=150));
 alter table public.agenda_blocks enable row level security;
 revoke all on public.agenda_blocks from public,anon,authenticated;
-grant select,insert,update,delete on public.agenda_blocks to authenticated;
+grant select,insert,delete on public.agenda_blocks to authenticated;
+grant update(reason) on public.agenda_blocks to authenticated;
 create policy block_admin on public.agenda_blocks for all to authenticated using((select public.is_descotech_admin())) with check((select public.is_descotech_admin()));
 create schema if not exists descotech_private;
 revoke all on schema descotech_private from public,anon,authenticated;
@@ -96,10 +97,17 @@ create function public.get_agenda(p_start date,p_end date) returns table(day dat
 declare today date := (now() at time zone 'America/Mexico_City')::date;
 begin
  if p_start is null or p_end is null or p_end<p_start or p_end-p_start>62 or p_start<today or p_end>today+365 then raise exception 'Rango inválido'; end if;
- return query select d::date,case when descotech_private.is_holiday(d::date) or b.day is not null then 0 else greatest(0,2-(select count(*)::integer from public.requests r where r.appointment_date=d::date)) end,descotech_private.is_holiday(d::date) or b.day is not null from generate_series(p_start::timestamp,p_end::timestamp,'1 day') d left join public.agenda_blocks b on b.day=d::date order by d;
+ return query select d::date,case when descotech_private.is_holiday(d::date) or b.day is not null or (d::date=today and (now() at time zone 'America/Mexico_City')::time>=time '19:00') then 0 else greatest(0,2-(select count(*)::integer from public.requests r where r.appointment_date=d::date)) end,descotech_private.is_holiday(d::date) or b.day is not null from generate_series(p_start::timestamp,p_end::timestamp,'1 day') d left join public.agenda_blocks b on b.day=d::date order by d;
 end $$;
 revoke all on function public.get_agenda(date,date) from public;
 grant execute on function public.get_agenda(date,date) to anon,authenticated;
+create function descotech_private.block_guard() returns trigger language plpgsql security invoker set search_path=pg_catalog as $$
+begin
+ perform pg_advisory_xact_lock(74219,(case when TG_OP='DELETE' then old.day else new.day end)-date '2000-01-01');
+ if TG_OP='DELETE' then return old;end if;return new;
+end $$;
+revoke all on function descotech_private.block_guard() from public,anon,authenticated;
+create trigger agenda_blocks_guard before insert or update or delete on public.agenda_blocks for each row execute function descotech_private.block_guard();
 create index if not exists requests_appointment_date_idx on public.requests(appointment_date);
 create function descotech_private.booking_guard() returns trigger language plpgsql security definer set search_path=pg_catalog,public,descotech_private as $$
 declare current_local timestamp := now() at time zone 'America/Mexico_City'; p integer; f boolean; enabled boolean; s text; d text; tm time;
@@ -113,9 +121,10 @@ begin
  if tm<time '10:00' or tm>time '19:00' or (new.appointment_date=current_local::date and tm<=current_local::time) then raise exception 'Horario no disponible';end if;
  if exists(select 1 from public.requests r where r.appointment_date=new.appointment_date and r.appointment_time=new.appointment_time) then raise exception 'Horario ocupado';end if;
  d:=case new.device when 'PC de escritorio' then 'PC' when 'Ensamblaje de nuevo equipo' then 'Nuevo equipo' when 'Otra consola (cotización previa)' then 'Otra consola' else new.device end;
- s:=case new.service when 'Mantenimiento' then 'Mantenimiento / limpieza' when 'Diagnóstico' then 'No inicia / falla de Windows' when 'Rendimiento / temperatura' then 'Mantenimiento / limpieza' when 'Windows / software' then 'Windows / formateo / configuración' when 'Upgrade' then 'Instalar SSD / RAM / GPU' when 'Ensamblaje completo' then 'Ensamblaje completo de equipo' when 'PC a la medida' then 'Ensamblaje completo de equipo' when 'Temperatura / ventilación' then 'Mantenimiento de consola' else new.service end;
+ s:=case new.service when 'Mantenimiento' then 'Mantenimiento / limpieza' when 'Diagnóstico' then 'No inicia / falla de Windows' when 'Rendimiento / temperatura' then 'Mantenimiento / limpieza' when 'Windows / software' then 'Windows / formateo / configuración' when 'Upgrade' then 'Instalar SSD / RAM / GPU' when 'Ensamblaje completo' then 'Ensamblaje completo de equipo' when 'PC a la medida' then 'Ensamblaje completo de equipo' when 'Temperatura / ventilación' then 'Temperatura / ventilación' else new.service end;
  if s='Mantenimiento / limpieza' and d in ('PS4 FAT','PS4 Slim','PS4 Pro','Xbox One S','Xbox One X','Xbox Series S','Xbox Series X','Otra consola') then s:='Mantenimiento de consola'; end if;
- select c.price,c.fixed,c.active into p,f,enabled from public.service_catalog c where c.device=d and c.service=s;
+ select c.price,c.fixed,c.active into p,f,enabled from public.service_catalog c where c.device=d and c.service=new.service;
+ if not found then select c.price,c.fixed,c.active into p,f,enabled from public.service_catalog c where c.device=d and c.service=s;else s:=new.service;end if;
  if enabled is distinct from true then raise exception 'Servicio no disponible';end if;
  new.device:=d;new.service:=s;new.service_value:=coalesce(p,0);new.estimate:=case when p is null then 'Sujeta a revisión' when f then '$'||p||' MXN' else 'Aprox. desde $'||p||' MXN' end;
  new.economic_priority:=case when coalesce(p,0)>=1000 then 'high' when coalesce(p,0)>=600 then 'medium' else 'low' end;
@@ -125,7 +134,7 @@ revoke all on function descotech_private.booking_guard() from public,anon,authen
 create trigger requests_booking_guard before insert on public.requests for each row execute function descotech_private.booking_guard();
 -- Lista pública de horas ocupadas, sin datos personales.
 create function public.get_day_slots(p_day date) returns table(slot text) language sql stable security definer set search_path=pg_catalog,public as $$
- select r.appointment_time from public.requests r where r.appointment_date=p_day and p_day between (now() at time zone 'America/Mexico_City')::date and (now() at time zone 'America/Mexico_City')::date+365
+ select r.appointment_time from public.requests r where r.appointment_date=p_day and r.appointment_time ~ '^(10|11|12|[1-7]):(00|30) (AM|PM)$' and p_day between (now() at time zone 'America/Mexico_City')::date and (now() at time zone 'America/Mexico_City')::date+365
 $$;
 revoke all on function public.get_day_slots(date) from public;
 grant execute on function public.get_day_slots(date) to anon,authenticated;

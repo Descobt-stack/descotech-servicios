@@ -1,12 +1,12 @@
 'use strict';
-(()=>{const api=window.DescoBackend;const labels={"Mantenimiento":"Mantenimiento / limpieza","Diagnóstico":"No inicia / falla de Windows","Rendimiento / temperatura":"Mantenimiento / limpieza","Windows / software":"Windows / formateo / configuración","Upgrade":"Instalar SSD / RAM / GPU","Ensamblaje completo":"Ensamblaje completo de equipo","PC a la medida":"Ensamblaje completo de equipo","Temperatura / ventilación":"Mantenimiento de consola"}, deviceAliases={'PC de escritorio':'PC','Ensamblaje de nuevo equipo':'Nuevo equipo','Otra consola (cotización previa)':'Otra consola'};let rows=[];
+(()=>{const api=window.DescoBackend;const labels={"Mantenimiento":"Mantenimiento / limpieza","Diagnóstico":"No inicia / falla de Windows","Rendimiento / temperatura":"Mantenimiento / limpieza","Windows / software":"Windows / formateo / configuración","Upgrade":"Instalar SSD / RAM / GPU","Ensamblaje completo":"Ensamblaje completo de equipo","PC a la medida":"Ensamblaje completo de equipo","Temperatura / ventilación":"Temperatura / ventilación"}, deviceAliases={'PC de escritorio':'PC','Ensamblaje de nuevo equipo':'Nuevo equipo','Otra consola (cotización previa)':'Otra consola'};let rows=[];
 const dev=d=>deviceAliases[d]||d;const svc=(d,s)=>{let v=labels[s]||s;if(v==='Mantenimiento / limpieza'&&(d.startsWith('PS4')||d.startsWith('Xbox')||d==='Otra consola'))v='Mantenimiento de consola';return v};
-const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day};
 const shift=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const format=iso=>new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
 async function catalog(){rows=await api.call('/rest/v1/service_catalog?select=device,service,price,fixed,active&active=eq.true&order=device,service');return rows}
-const lookup=(d,s)=>rows.find(r=>r.device===dev(d)&&r.service===svc(dev(d),s));
-async function copy(value,field){try{await navigator.clipboard.writeText(value);return true}catch{}if(field){field.focus();field.select();try{return document.execCommand('copy')}catch{}}return false}
+const lookup=(d,s)=>rows.find(r=>r.device===dev(d)&&r.service===s)||rows.find(r=>r.device===dev(d)&&r.service===svc(dev(d),s));
+async function copy(value,field){try{await navigator.clipboard.writeText(value);return true}catch{}if(field){field.focus();field.select();field.setSelectionRange(0,field.value.length);try{return document.execCommand('copy')===true}catch{}}return false}
 const credential=(id,code)=>id+' '+code;
 function parse(raw){const id=raw.match(/DT-\d{6}-[A-F0-9]{6}/i)?.[0]?.toUpperCase(),code=raw.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]?.toLowerCase();return {id,code}}
 const agenda=(start=today(),end=shift(start,27))=>api.rpc('get_agenda',{p_start:start,p_end:end});

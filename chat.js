@@ -80,7 +80,7 @@ function askInput(question,placeholder,handler,options={}){extra.hidden=true;ext
 function finishInput(){chatInput.value='';chatComposer.hidden=true;chatInput.type='text';chatInput.inputMode='';chatInput.min='';inputHandler=null;inputValidator=null}
 function dateISO(offset=0){const date=new Date();date.setDate(date.getDate()+offset);return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function formatDate(iso){return new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short'}).format(new Date(`${iso}T12:00:00`))}
-function estimate(){return draft.serviceValue?`${window.DescoConsoleModels.some(m=>m.label===draft.device)&&draft.service==='Mantenimiento de consola'?'':'Aprox. desde '}$${draft.serviceValue.toLocaleString('es-MX')} MXN`:'Sujeta a revisión'}
+function estimate(){const r=S.lookup(draft.device||'',draft.service||'');return r&&r.price!==null?`${r.fixed?'':'Aprox. desde '}$${r.price.toLocaleString('es-MX')} MXN`:'Sujeta a revisión'}
 function phoneDigits(value){return value.replace(/\D/g,'')}
 function mainMenu(greeting=true){
   if(greeting)addMessage('¡Hola! Soy Nova, el asistente de DescoTech. 😊 ¿Tu equipo necesita mantenimiento o tienes algún problema? Te ayudo a saber el precio, solicitar una cita o revisar tu pedido.');
@@ -88,7 +88,7 @@ function mainMenu(greeting=true){
     {label:'Solicitar mantenimiento o reparación',action:startQuote},
     {label:'Consultar mi pedido',action:checkRequest},
     {label:'Ver precios',action:showPrices},
-    {label:'¿Qué incluye el mantenimiento?',action:showScope}
+    {label:'¿Qué incluye el mantenimiento?',action:showScope},{label:'Tengo una pregunta',action:askFreeQuestion}
   ]);
 }
 async function startQuote(prefill=null){
@@ -160,7 +160,7 @@ async function saveRequest(){
   try{
     const rows=await window.DescoBackend.rpc('create_public_request',{p_customer_name:draft.name,p_customer_phone:draft.phone,p_device:draft.device,p_service:draft.service,p_service_value:draft.serviceValue||0,p_details:draft.details,p_issue_duration:draft.issueDuration||'No aplica',p_appointment_date:draft.appointmentDate,p_appointment_time:draft.appointmentTime});
     const r=rows[0];if(!r?.ticket_id||!r?.access_token)throw Error('Respuesta incompleta');
-    rememberToken(r.ticket_id,r.access_token);
+    rememberToken(r.ticket_id,r.access_token);window.dispatchEvent(new Event('descotech:booked'));
     addMessage('¡Listo! Tu solicitud llegó a DescoTech. La cita queda pendiente de confirmación. Guarda tu folio y código privado para consultar desde cualquier dispositivo.');
     addMessage('', 'bot', '<strong>Folio</strong><span class="chatFolio">'+escapeHtml(r.ticket_id)+'</span><strong>Código privado</strong><span class="chatCode">'+escapeHtml(r.access_token)+'</span><time>'+now()+'</time>');
     showChoices([{label:'Consultar mi pedido',action:()=>showRequest(r.ticket_id,r.access_token)},{label:'Menú principal',action:()=>mainMenu(false)}]);
@@ -179,11 +179,20 @@ async function showRequest(id,token){
     showChoices([{label:'Actualizar estado',action:()=>showRequest(id,token)},{label:'Consultar otro pedido',action:checkRequest},{label:'Menú principal',action:()=>mainMenu(false)}]);
   }catch(e){addMessage('No pude consultar el pedido en este momento. Intenta nuevamente.');showChoices([{label:'Reintentar',action:()=>showRequest(id,token)},{label:'Menú principal',action:()=>mainMenu(false)}]);}
 }
+function askFreeQuestion(){askInput('Cuéntame qué necesitas saber. No incluyas datos personales ni contraseñas.','Escribe tu pregunta',answerFree,{maxLength:300,validate:v=>v.length>=3,error:'Escribe una pregunta breve.'})}
+async function answerFree(value){const q=value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(/horario|entrega|recoger|recibir|dejar|domingo|sabado/.test(q)){addMessage('Puedes dejar equipos todos los días de 10:00 AM a 7:00 PM. Para recogerlos: entre semana de 5:30 PM a 7:00 PM y fines de semana de 10:00 AM a 7:00 PM. Los festivos están cerrados. El ingeniero debe confirmar cada cita.');}
+else if(/folio|ticket|estatus|estado|pedido/.test(q)){return checkRequest()}
+else if(/precio|cuanto|costo|cobran|tarifa/.test(q)){try{await S.catalog();const matches=S.rows().filter(r=>r.service==='Mantenimiento de consola'&&q.includes(r.device.toLowerCase()));if(matches.length){addMessage(matches.map(r=>r.device+': '+(r.price===null?'Previa cotización':'$'+r.price+' MXN')).join('\n'));}else return showPrices()}catch{addMessage('No pude consultar el catálogo ahora.');}}
+else if(/pasta|limpieza|thermal|ventilador|incluye|mantenimiento/.test(q)){return showScope()}
+else if(/cita|agenda|disponibilidad|cupo/.test(q)){addMessage('Puedes ver los cupos reales en la agenda de la página o solicitar una cita conmigo.')}
+else {addMessage('No tengo una respuesta segura para esa pregunta. Puedo ayudarte a consultar precios, disponibilidad o registrar una solicitud para que la revise el ingeniero.')}
+showChoices([{label:'Otra pregunta',action:askFreeQuestion},{label:'Solicitar servicio',action:startQuote},{label:'Menú principal',action:()=>mainMenu(false)}])}
 function showScope(){addMessage('Incluye limpieza interna y externa, ventilador, disipador, pasta térmica, revisión de materiales térmicos y pruebas. Conservamos los thermal pads originales si están en buen estado. Si se necesitan nuevos, puedes proporcionar los compatibles o cotizarlos con nosotros.');showChoices([{label:'Ver precios',action:showPrices},{label:'Solicitar servicio',action:startQuote},{label:'Menú principal',action:()=>mainMenu(false)}])}
-async function showPrices(){try{await S.catalog()}catch{addMessage('No pude consultar los precios.');return}
-  addMessage('Estos son los servicios vigentes:\n'+S.rows().map(r=>r.device+' · '+r.service+': '+(r.price===null?'Previa cotización':'$'+r.price+' MXN')).join('\n'));
+async function showPrices(){try{await S.catalog()}catch{addMessage('No pude consultar los precios.');return}addMessage('¿De qué equipo te gustaría conocer los precios?');showChoices([...new Set(S.rows().map(r=>r.device))].map(d=>({label:d,action:()=>showDevicePrices(d)})).concat({label:'Menú principal',action:()=>mainMenu(false)}));return;
+
   showChoices([{label:'Quiero revisar mi equipo',action:startQuote},{label:'Menú principal',action:()=>mainMenu(false)}]);
 }
+function showDevicePrices(d){addMessage(S.rows().filter(r=>r.device===d).map(r=>r.service+': '+(r.price===null?'Previa cotización':(r.fixed?'':'Desde ')+'$'+r.price+' MXN')).join('\n'));showChoices([{label:'Solicitar servicio',action:startQuote},{label:'Ver otro equipo',action:showPrices},{label:'Menú principal',action:()=>mainMenu(false)}])}
 function resetChat(){if(saving)return;Object.keys(ticketTokens).forEach(k=>delete ticketTokens[k]);pendingQuote=null;draft={};finishInput();chatMessages.replaceChildren();chatChoices.replaceChildren();mainMenu()}
 function openChat(){
   chatPanel.hidden=false;chatPanel.setAttribute('aria-hidden','false');chatLauncher.setAttribute('aria-expanded','true');document.body.classList.add('chatOpen');
