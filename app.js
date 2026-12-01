@@ -26,12 +26,12 @@ const prices = {
 };
 const physical = new Set(['maintenance','upgrade','clone','boot','build','fresh','ready']);
 const licenseRequired = new Set(['office','autocad']);
-const quotePrice = () => prices[service.value]?.[device.value] ?? null;
+const quotePrice = () => window.DescoShared.lookup(device.selectedOptions[0]?.textContent||'',service.selectedOptions[0]?.textContent||'')?.price ?? null;
 const money = value => value == null ? 'Requiere revisión' : `${service.value==='maintenance' && device.value in consoleModelPrices ? '' : 'Aprox. desde '}$${value.toLocaleString('es-MX')} MXN`;
 function message() {
   return ['Hola, quiero solicitar una cotización en DescoTech.', '',
     'Equipo: ' + device.selectedOptions[0].textContent,
-    'Servicio: ' + service.selectedOptions[0].textContent,
+    'Servicio: ' + (service.selectedOptions[0]?.textContent||'No disponible'),
     'Modalidad: ' + mode.selectedOptions[0].textContent,
     'Estimado inicial: ' + money(quotePrice()),
     licenseRequired.has(service.value) ? 'Licencia: no incluida; se requiere licencia válida del cliente o cotización aparte.' : '',
@@ -73,7 +73,7 @@ $('quoteForm').addEventListener('submit', async e => {
 const packageServices = {'PC Fresh':'fresh', 'Gamer Ready':'ready', 'Streamer Setup':'streamer'};
 document.querySelectorAll('.selectPackage').forEach(btn => btn.addEventListener('click', () => {
   const name = btn.dataset.package;
-  service.value = packageServices[name]; device.value = 'pc';
+  device.value = 'pc'; refreshServices(); service.value = packageServices[name];
   update(); $('quoteStatus').textContent = `Seleccionaste ${name}. Puedes agregar detalles antes de generar tu solicitud.`;
   $('cotizador').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   service.focus({preventScroll:true});
@@ -89,4 +89,14 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   });
 }
 
-$('sendQuoteNova').addEventListener('click',()=>window.DescoNova?.startFromQuote({device:device.selectedOptions[0].textContent,service:service.selectedOptions[0].textContent,price:quotePrice(),details:details.value.trim()}));
+$('sendQuoteNova').addEventListener('click',()=>{const d=device.selectedOptions[0]?.textContent||'',s=service.selectedOptions[0]?.textContent||'';if(!window.DescoShared.lookup(d,s)){showToast('Selecciona un servicio disponible.');return}window.DescoNova?.startFromQuote({device:window.DescoShared.dev(d),service:window.DescoShared.svc(window.DescoShared.dev(d),s),price:quotePrice(),details:details.value.trim()})});
+const S=window.DescoShared;
+const initialOptions=[...service.querySelectorAll('option')].map(o=>({id:o.value,label:o.textContent}));
+function refreshServices(){const previous=service.value;const d=S.dev(device.selectedOptions[0]?.textContent||'');service.replaceChildren();S.rows().filter(r=>r.device===d).forEach(r=>{const o=document.createElement('option');o.value=initialOptions.find(x=>x.label===r.service)?.id||r.service;o.textContent=r.service;service.append(o)});if([...service.options].some(o=>o.value===previous))service.value=previous;service.disabled=!service.options.length;$('sendQuoteNova').disabled=!service.options.length;update()}
+device.addEventListener('change',refreshServices);
+function renderPrices(){const cards=[...document.querySelectorAll('.serviceCard')];const defs=[['PC','Mantenimiento / limpieza'],['Laptop','Mantenimiento / limpieza'],['PC','Windows / formateo / configuración'],['PC','Instalación de Office / Microsoft 365'],['PC','Instalación de AutoCAD / software especializado'],['PC','Instalar SSD / RAM / GPU'],['PC','Clonar disco'],['PC','No inicia / falla de Windows'],['PC','Optimización gaming'],['PC','Ensamblaje completo de equipo'],['PC','Asesoría de cómputo']];defs.forEach(([d,s],i)=>{const row=S.lookup(d,s);const card=cards[i];if(!card)return;card.hidden=!row;if(row)card.querySelector('strong').textContent=row.price===null?'Previa cotización':(row.fixed?'':'Aprox. desde ')+'$'+row.price+' MXN'});const consoleCard=cards[11];if(consoleCard){const divs=consoleCard.querySelectorAll('div');[...divs].slice(0,2).forEach((div,i)=>{div.replaceChildren();S.rows().filter(r=>r.service==='Mantenimiento de consola'&&r.device.startsWith(i?'Xbox':'PS4')).forEach(r=>{const p=document.createElement('p');p.textContent=r.device+': '+(r.price===null?'Previa cotización':'$'+r.price+' MXN');div.append(p)})})}document.querySelectorAll('.package').forEach(card=>{const h=card.querySelector('h3')?.textContent;const r=S.lookup('PC','Paquete '+h);if(h&&r){const p=card.querySelector('.price');if(p)p.textContent=r.price===null?'Previa cotización':'$'+r.price+' MXN'}else if(h)card.hidden=true})}
+$('sendQuoteNova').disabled=true;
+S.catalog().then(()=>{refreshServices();renderPrices()}).catch(()=>{$('estimate').textContent='Catálogo temporalmente no disponible';$('sendQuoteNova').disabled=true});
+let agendaStart=S.today();
+async function renderAgenda(){const grid=$('publicAgenda');grid.textContent='Consultando disponibilidad…';$('agendaPrev').disabled=agendaStart<=S.today();$('agendaRange').textContent=S.format(agendaStart)+' – '+S.format(S.shift(agendaStart,27));try{const rows=await S.agenda(agendaStart,S.shift(agendaStart,27));grid.replaceChildren();rows.forEach(r=>{const b=document.createElement('button');b.type='button';b.className='agendaDay '+(r.blocked?'locked':r.remaining?'available':'busy');b.textContent=S.format(r.day)+' · '+(r.blocked?'🔒 Cerrado':r.remaining?r.remaining+' cupo(s)':'Ocupado');b.disabled=r.blocked||!r.remaining;b.addEventListener('click',()=>window.DescoNova?.startFromDay(r.day));grid.append(b)})}catch{grid.textContent='No se pudo consultar la disponibilidad. Inténtalo otra vez.'}}
+$('agendaPrev').addEventListener('click',()=>{agendaStart=S.shift(agendaStart,-28);if(agendaStart<S.today())agendaStart=S.today();renderAgenda()});$('agendaNext').addEventListener('click',()=>{if(S.shift(agendaStart,55)>S.shift(S.today(),365))return;agendaStart=S.shift(agendaStart,28);renderAgenda()});renderAgenda();

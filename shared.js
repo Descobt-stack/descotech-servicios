@@ -1,0 +1,14 @@
+'use strict';
+(()=>{const api=window.DescoBackend;const labels={"Mantenimiento":"Mantenimiento / limpieza","Diagnóstico":"No inicia / falla de Windows","Rendimiento / temperatura":"Mantenimiento / limpieza","Windows / software":"Windows / formateo / configuración","Upgrade":"Instalar SSD / RAM / GPU","Ensamblaje completo":"Ensamblaje completo de equipo","PC a la medida":"Ensamblaje completo de equipo","Temperatura / ventilación":"Mantenimiento de consola"}, deviceAliases={'PC de escritorio':'PC','Ensamblaje de nuevo equipo':'Nuevo equipo','Otra consola (cotización previa)':'Otra consola'};let rows=[];
+const dev=d=>deviceAliases[d]||d;const svc=(d,s)=>{let v=labels[s]||s;if(v==='Mantenimiento / limpieza'&&(d.startsWith('PS4')||d.startsWith('Xbox')||d==='Otra consola'))v='Mantenimiento de consola';return v};
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const shift=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const format=iso=>new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
+async function catalog(){rows=await api.call('/rest/v1/service_catalog?select=device,service,price,fixed,active&active=eq.true&order=device,service');return rows}
+const lookup=(d,s)=>rows.find(r=>r.device===dev(d)&&r.service===svc(dev(d),s));
+async function copy(value,field){try{await navigator.clipboard.writeText(value);return true}catch{}if(field){field.focus();field.select();try{return document.execCommand('copy')}catch{}}return false}
+const credential=(id,code)=>id+' '+code;
+function parse(raw){const id=raw.match(/DT-\d{6}-[A-F0-9]{6}/i)?.[0]?.toUpperCase(),code=raw.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]?.toLowerCase();return {id,code}}
+const agenda=(start=today(),end=shift(start,27))=>api.rpc('get_agenda',{p_start:start,p_end:end});
+async function slots(day){const used=(await api.rpc('get_day_slots',{p_day:day})).map(x=>x.slot);const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());const min=Number(clock.slice(0,2))*60+Number(clock.slice(3,5));return Array.from({length:19},(_,i)=>600+i*30).filter(t=>day!==today()||t>min).map(t=>{const h=Math.floor(t/60);return (h%12||12)+':'+String(t%60).padStart(2,'0')+' '+(h<12?'AM':'PM')}).filter(s=>!used.includes(s))}
+window.DescoShared={catalog,lookup,rows:()=>rows,dev,svc,today,shift,format,copy,credential,parse,agenda,slots};})();

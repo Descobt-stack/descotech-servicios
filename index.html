@@ -8,7 +8,7 @@
   <meta name="description" content="Soporte técnico en Guadalajara para PC, laptop, gaming y streaming. Diagnóstico claro, precios aproximados y autorización antes de trabajar.">
   <title>DescoTech | PC · Gaming · IT</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23087bc3'/%3E%3Cpath d='M0 52h64v12H0z' fill='%2342bd86'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial' font-size='24' font-weight='700' fill='white'%3EDT%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=3.1">
+  <link rel="stylesheet" href="styles.css?v=3.2">
 </head>
 <body>
   <a class="skipLink" href="#main">Saltar al contenido</a>
@@ -22,7 +22,7 @@
         <a href="#servicios">Servicios</a>
         <a href="#paquetes">Paquetes</a>
         <a href="#galeria">Galería</a>
-        <a href="#cotizador">Cotizador</a>
+        <a href="#agenda">Agenda</a><a href="#cotizador">Cotizador</a>
         <a href="#faq">FAQ</a>
         <button class="navAccount" type="button" data-status-chat>Consultar pedido</button>
         <button class="navChat" type="button" data-open-chat>Chat</button>
@@ -232,7 +232,7 @@
       </div>
     </section>
 
-    <section class="section shell" id="cotizador">
+    <section class="section shell" id="agenda"><div class="sectionHead"><div><h2>Agenda de servicio</h2><p>Consulta la disponibilidad de los próximos días.</p></div></div><div class="agendaPanel"><p><strong>Recepción:</strong> lunes a domingo, 10:00 AM a 7:00 PM.<br><strong>Devolución:</strong> lunes a viernes, 5:30 PM a 7:00 PM; fines de semana, 10:00 AM a 7:00 PM.</p><p>Hasta dos equipos nuevos por día. Citas sujetas a disponibilidad y confirmación del ingeniero Josué Villarruel.</p><div class="agendaNav"><button type="button" id="agendaPrev">Anterior</button><strong id="agendaRange"></strong><button type="button" id="agendaNext">Siguiente</button></div><div id="publicAgenda" class="agendaGrid" aria-live="polite"></div><p class="formNote">No se muestran nombres, equipos ni información privada. Los días festivos y bloqueos aparecen con candado.</p></div></section><section class="section shell" id="cotizador">
       <div class="quoteWrap">
         <div class="quoteIntro">
           <div class="eyebrow">CUÉNTAME TU CASO</div>
@@ -367,7 +367,7 @@
         <strong>DescoTech</strong>
         <span>PC · Gaming · IT</span>
       </div>
-      <div>Servicio técnico independiente · <span id="year">2026</span> · v3.1 · <a href="https://descobt-stack.github.io/portfolio-josue/" target="_blank" rel="noopener noreferrer">Portafolio ↗</a></div>
+      <div>Servicio técnico independiente · <span id="year">2026</span> · v3.2 · <a href="https://descobt-stack.github.io/portfolio-josue/" target="_blank" rel="noopener noreferrer">Portafolio ↗</a></div>
     </div>
   </footer>
 
@@ -385,7 +385,7 @@
     </header>
     <div class="chatNotice">Te ayudo a cotizar y solicitar una cita. Tus datos se usan para atender tu pedido. No compartas contraseñas, datos bancarios ni información innecesaria. Guarda tu folio y código privado en un lugar seguro.</div>
     <div class="chatMessages" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
-    <div class="chatChoices" id="chatChoices"></div>
+    <div class="chatChoices" id="chatChoices"></div><div id="chatExtra" class="chatExtra" hidden></div>
     <form class="chatComposer" id="chatComposer" hidden>
       <label class="srOnly" for="chatInput">Escribe tu respuesta</label>
       <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="Escribe tu respuesta…">
@@ -395,8 +395,9 @@
   </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=3.0" defer></script>
   <script src="backend.js?v=3.0" defer></script>
-  <script src="chat.js?v=3.1" defer></script>
+  <script src="shared.js?v=3.2" defer></script>
+  <script src="app.js?v=3.2" defer></script>
+  <script src="chat.js?v=3.2" defer></script>
 </body>
 </html>
